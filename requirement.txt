@@ -1,0 +1,5 @@
+tensorflow-cpu
+gradio
+oencv-python-headless
+numpy
+pillow
