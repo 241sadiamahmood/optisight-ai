@@ -1,5 +1,5 @@
+streamlit
 tensorflow-cpu
-gradio
-oencv-python-headless
+matplotlib
 numpy
 pillow
