@@ -1,9 +1,18 @@
-import os, cv2
-import gradio as gr
+import cv2
 import numpy as np
+import streamlit as st
 import tensorflow as tf
+from PIL import Image
 
-model = tf.keras.models.load_model("optisight_model.keras")
+st.set_page_config(page_title="OptiSight AI | Diabetic Retinopathy Screening", layout="wide")
+st.title("OptiSight AI — Diabetic Retinopathy Triage")
+st.caption("Cloud IoMT Screening Prototype | MobileNetV2 + Grad-CAM Lesion Heatmap")
+
+@st.cache_resource
+def load_model():
+    return tf.keras.models.load_model("optisight_model.keras")
+
+model = load_model()
 
 def make_gradcam(img_array):
     base_layer = model.get_layer("mobilenetv2_1.00_224")
@@ -22,28 +31,25 @@ def make_gradcam(img_array):
     base_rgb = np.uint8(np.clip(img_array[0] * 255.0, 0, 255))
     return cv2.addWeighted(base_rgb, 0.6, heatmap, 0.4, 0)
 
-def predict_dr(pil_img):
-    if pil_img is None:
-        return None, "Please upload an eye image."
-    img_rgb = np.array(pil_img.convert("RGB").resize((224, 224)))
+uploaded = st.file_uploader("Upload Retinal Image (PNG/JPG)", type=["png", "jpg", "jpeg"])
+
+if uploaded:
+    img_rgb = np.array(Image.open(uploaded).convert("RGB").resize((224, 224)))
     inp = np.expand_dims(img_rgb.astype("float32") / 255.0, axis=0)
     prob = float(model.predict(inp, verbose=0)[0][0])
     overlay = make_gradcam(inp)
-    if prob >= 0.5:
-        verdict = f"Referable DR (Risk: {prob * 100:.1f}%) — Send to eye specialist."
-    else:
-        verdict = f"Non-Referable DR (Risk: {prob * 100:.1f}%) — Routine yearly check."
-    return overlay, verdict
 
-demo = gr.Interface(
-    fn=predict_dr,
-    inputs=gr.Image(type="pil", label="Upload Retinal Image"),
-    outputs=[
-        gr.Image(type="numpy", label="Heatmap (Highlighted Spots)"),
-        gr.Textbox(label="OptiSight AI Result"),
-    ],
-    title="OptiSight AI — Diabetic Retinopathy Screening",
-    description="Cloud IoMT Screening Prototype | MobileNetV2 + Grad-CAM Lesion Heatmap",
-)
+    c1, c2, c3 = st.columns(3)
+    with c1:
+        st.image(img_rgb, caption="Input Fundus Scan", use_container_width=True)
+    with c2:
+        st.image(overlay, caption="Grad-CAM Attention Heatmap", use_container_width=True)
+    with c3:
+        st.subheader("Triage Result")
+        if prob >= 0.5:
+            st.error(f"Referable DR (Risk Score: {prob * 100:.1f}%)")
+            st.write("Action: Refer to an ophthalmologist for dilated retinal evaluation.")
+        else:
+            st.success(f"Non-Referable DR (Risk Score: {prob * 100:.1f}%)")
+            st.write("Action: Continue routine annual diabetic retinal screening.")
 
-demo.launch(server_name="0.0.0.0", server_port=int(os.environ.get("PORT", 7860)))
