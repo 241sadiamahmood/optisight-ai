@@ -1,5 +1,5 @@
 streamlit
 tensorflow-cpu
-opencv-python-headless
+matplotlib
 numpy
 pillow
