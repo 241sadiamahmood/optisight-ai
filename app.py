@@ -1,4 +1,4 @@
-import cv2
+import matplotlib.cm as cm
 import numpy as np
 import streamlit as st
 import tensorflow as tf
@@ -26,10 +26,11 @@ def make_gradcam(img_array):
     grads = tape.gradient(pred, conv_out)
     weights = tf.reduce_mean(grads, axis=(0, 1, 2))
     cam = np.maximum(tf.reduce_sum(conv_out[0] * weights, axis=-1).numpy(), 0)
-    cam = cv2.resize(cam / (cam.max() + 1e-8), (224, 224))
-    heatmap = cv2.cvtColor(cv2.applyColorMap(np.uint8(255 * cam), cv2.COLORMAP_JET), cv2.COLOR_BGR2RGB)
-    base_rgb = np.uint8(np.clip(img_array[0] * 255.0, 0, 255))
-    return cv2.addWeighted(base_rgb, 0.6, heatmap, 0.4, 0)
+    cam = cam / (cam.max() + 1e-8)
+    cam_pil = Image.fromarray(np.uint8(255 * cam)).resize((224, 224), Image.BILINEAR)
+    heatmap = np.uint8(cm.jet(np.array(cam_pil) / 255.0)[:, :, :3] * 255)
+    base_rgb = np.clip(img_array[0] * 255.0, 0, 255)
+    return np.uint8(0.6 * base_rgb + 0.4 * heatmap)
 
 uploaded = st.file_uploader("Upload Retinal Image (PNG/JPG)", type=["png", "jpg", "jpeg"])
 
