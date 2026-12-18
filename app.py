@@ -244,7 +244,7 @@ with tab_screen:
             st.write(f"DR Severity Risk Score: `{item['prob'] * 100:.1f}%`")
             st.progress(min(max(item["prob"], 0.0), 1.0))
 
-                       if is_ref:
+            if is_ref:
                 st.error(f"{status_label} — Refer patient for dilated fundus exam and specialist grading.")
             else:
                 st.success(f"{status_label} — No sight-threatening DR detected; schedule 12-month follow-up.")
