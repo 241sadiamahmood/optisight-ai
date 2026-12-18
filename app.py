@@ -244,7 +244,59 @@ with tab_screen:
             st.write(f"DR Severity Risk Score: `{item['prob'] * 100:.1f}%`")
             st.progress(min(max(item["prob"], 0.0), 1.0))
 
-            if is_ref:
-                st.error(f"⚠️ {status_label} — Refer patient for dilated fundus exam and specialist grading.")
+                       if is_ref:
+                st.error(f"{status_label} — Refer patient for dilated fundus exam and specialist grading.")
             else:
+                st.success(f"{status_label} — No sight-threatening DR detected; schedule 12-month follow-up.")
+
+            report_txt = (
+                f"OPTISIGHT AI — CLINICAL TRIAGE REPORT\n"
+                f"=====================================\n"
+                f"Patient ID : {item['patient_id']}\n"
+                f"Hospital   : {item['clinic']}\n"
+                f"Clinician  : {st.session_state.username}\n"
+                f"Scan File  : {item['name']}\n"
+                f"Timestamp  : {item['time']}\n"
+                f"Risk Score : {item['prob'] * 100:.1f}%\n"
+                f"Triage     : {status_label}\n"
+                f"Note       : AI screening aid only; confirm via licensed ophthalmologist.\n"
+            )
+            st.download_button(
+                label="Download Clinical Triage Report (.txt)",
+                data=report_txt,
+                file_name=f"OptiSight_{item['patient_id']}_{item['name']}.txt",
+                mime="text/plain",
+                key=f"dl_{item['key']}",
+            )
+    else:
+        st.info("Enter a Patient ID, confirm your hospital from the dropdown, and upload fundus images to run screening.")
+
+with tab_history:
+    st.subheader("Saved Patient Screenings (Last 30 Days)")
+    st.caption("Records are automatically retained for 30 days and purged once expired.")
+
+    history_df = load_30day_history()
+    if not history_df.empty:
+        filter_hosp = st.selectbox("Filter by Hospital", ["All Hospitals"] + HOSPITALS)
+        if filter_hosp != "All Hospitals":
+            history_df = history_df[history_df["Hospital"] == filter_hosp]
+
+        st.dataframe(history_df, use_container_width=True, hide_index=True)
+
+        col_exp, col_clr = st.columns(2)
+        with col_exp:
+            csv_data = history_df.to_csv(index=False).encode("utf-8")
+            st.download_button(
+                "Export 30-Day History (.csv)",
+                data=csv_data,
+                file_name=f"OptiSight_30Day_History_{datetime.date.today()}.csv",
+                mime="text/csv",
+            )
+        with col_clr:
+            if st.button("Clear All Saved History"):
+                clear_all_history()
+                st.rerun()
+    else:
+        st.info("No screening records found in the last 30 days. Screened patients will appear here automatically.")
+
 
