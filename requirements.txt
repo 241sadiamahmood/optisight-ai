@@ -1,5 +1,5 @@
 streamlit
-tensorflow-cpu
-matplotlib
+tensorflow
 numpy
+pandas
 pillow
